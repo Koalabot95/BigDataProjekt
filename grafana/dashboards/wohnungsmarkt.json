@@ -455,7 +455,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT max(last_seen) AS stand FROM wohnungsmarkt.listings",
+          "rawSql": "SELECT formatDateTime(max(last_seen), '%d.%m.%Y %H:%i', 'Europe/Vienna') AS stand FROM wohnungsmarkt.listings",
           "refId": "A"
         }
       ],
@@ -464,18 +464,15 @@
           "color": {
             "mode": "fixed",
             "fixedColor": "text"
-          },
-          "unit": "dateTimeAsLocal"
+          }
         },
         "overrides": []
       },
       "options": {
         "reduceOptions": {
-          "values": false,
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": ""
+          "values": true,
+          "calcs": [],
+          "fields": "/^stand$/"
         },
         "colorMode": "value",
         "graphMode": "none",
