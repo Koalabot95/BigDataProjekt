@@ -504,7 +504,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT lat, lon, title, price, faire_miete, abweichung, kategorie, bezirk_label FROM wohnungsmarkt.listings WHERE status = 'active' AND bezirk_label IN (${bezirk:singlequote}) AND source IN (${source:singlequote}) AND kategorie IN (${kategorie:singlequote}) AND price <= ${preis_max} AND area_m2 >= ${flaeche_min}",
+          "rawSql": "SELECT lat, lon, title, price, faire_miete, abweichung, kategorie, bezirk_label, url FROM wohnungsmarkt.listings WHERE status = 'active' AND bezirk_label IN (${bezirk:singlequote}) AND source IN (${source:singlequote}) AND kategorie IN (${kategorie:singlequote}) AND price <= ${preis_max} AND area_m2 >= ${flaeche_min}",
           "refId": "A"
         }
       ],
@@ -587,6 +587,42 @@
                 "value": "currencyEUR"
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "title"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inserat öffnen",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inserat öffnen",
+                    "url": "${__value.raw}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -604,13 +640,33 @@
           "showAttribution": true
         },
         "basemap": {
-          "type": "default",
-          "name": "Layer 0"
+          "type": "xyz",
+          "name": "Hellgrau (Esri)",
+          "config": {
+            "url": "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+            "attribution": "Tiles © Esri — Esri, HERE, Garmin, © OpenStreetMap contributors"
+          }
         },
         "tooltip": {
           "mode": "details"
         },
         "layers": [
+          {
+            "type": "geojson",
+            "name": "Bezirksgrenzen",
+            "tooltip": false,
+            "config": {
+              "src": "public/maps/bezirke.geojson",
+              "rules": [],
+              "style": {
+                "color": {
+                  "fixed": "#37474f"
+                },
+                "opacity": 0.05,
+                "lineWidth": 1.5
+              }
+            }
+          },
           {
             "type": "markers",
             "name": "Inserate",
@@ -627,9 +683,9 @@
                   "field": "abweichung",
                   "fixed": "dark-green"
                 },
-                "opacity": 0.75,
+                "opacity": 0.9,
                 "size": {
-                  "fixed": 6,
+                  "fixed": 7,
                   "min": 2,
                   "max": 15
                 },
@@ -672,7 +728,15 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "links": [
+            {
+              "title": "Alle Inserate mit „${__field.name}“ anzeigen",
+              "url": "/d/wohnungsmarkt/?${bezirk:queryparam}&${source:queryparam}&${preis_max:queryparam}&${flaeche_min:queryparam}&var-kategorie=${__field.name}&viewPanel=22",
+              "targetBlank": false
+            }
+          ]
+        },
         "overrides": [
           {
             "matcher": {
@@ -1118,6 +1182,278 @@
       "description": "Je näher die Punkte an der Diagonalen liegen, desto besser die Schätzung. Die Schätzungen stammen aus der 5-fachen Cross-Validation."
     },
     {
+      "id": 22,
+      "type": "table",
+      "title": "Inserate mit Bewertung: ${kategorie}",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT kategorie AS Bewertung, bezirk_label AS Bezirk, title AS Inserat, area_m2 AS `m²`, rooms AS Zimmer, price AS Miete, faire_miete AS `Geschätzt`, ersparnis AS `Ersparnis €`, abweichung AS Abweichung, source AS Plattform, url FROM wohnungsmarkt.listings WHERE status = 'active' AND bezirk_label IN (${bezirk:singlequote}) AND source IN (${source:singlequote}) AND kategorie IN (${kategorie:singlequote}) AND price <= ${preis_max} AND area_m2 >= ${flaeche_min} ORDER BY kategorie_rang ASC, abweichung ASC LIMIT 2000",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "filterable": true,
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Inserat"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Inserat öffnen",
+                    "url": "${__data.fields.url}",
+                    "targetBlank": true
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 380
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Seit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              },
+              {
+                "id": "custom.width",
+                "value": 150
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Miete"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Geschätzt"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ersparnis €"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyEUR"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "m²"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Abweichung"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#1a9850",
+                      "value": null
+                    },
+                    {
+                      "color": "#91cf60",
+                      "value": -25
+                    },
+                    {
+                      "color": "#bdbdbd",
+                      "value": -10
+                    },
+                    {
+                      "color": "#fc8d59",
+                      "value": 10
+                    },
+                    {
+                      "color": "#d73027",
+                      "value": 25
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Bewertung"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Sehr guter Deal": {
+                        "color": "#1a9850",
+                        "index": 0,
+                        "text": "Sehr guter Deal"
+                      },
+                      "Guter Deal": {
+                        "color": "#91cf60",
+                        "index": 1,
+                        "text": "Guter Deal"
+                      },
+                      "Fair": {
+                        "color": "#bdbdbd",
+                        "index": 2,
+                        "text": "Fair"
+                      },
+                      "Teuer": {
+                        "color": "#fc8d59",
+                        "index": 3,
+                        "text": "Teuer"
+                      },
+                      "Zu teuer": {
+                        "color": "#d73027",
+                        "index": 4,
+                        "text": "Zu teuer"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "count"
+          ],
+          "fields": [
+            "Inserat"
+          ],
+          "countRows": true
+        }
+      },
+      "description": "Klick auf ein Stück im Kreisdiagramm „Verteilung der Bewertungen“ öffnet diese Liste gefiltert auf die Bewertung. Alle Filter oben gelten weiter."
+    },
+    {
       "id": 14,
       "type": "table",
       "title": "Feed: neu hereinkommende Inserate",
@@ -1127,7 +1463,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 33,
+        "y": 45,
         "w": 24,
         "h": 11
       },
@@ -1392,7 +1728,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 44,
+        "y": 56,
         "w": 12,
         "h": 10
       },
@@ -1657,7 +1993,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 44,
+        "y": 56,
         "w": 12,
         "h": 10
       },
@@ -1919,7 +2255,7 @@
       "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 54,
+        "y": 66,
         "w": 24,
         "h": 1
       },
@@ -1935,7 +2271,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 67,
         "w": 12,
         "h": 8
       },
@@ -2043,7 +2379,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 55,
+        "y": 67,
         "w": 12,
         "h": 8
       },
@@ -2103,7 +2439,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 63,
+        "y": 75,
         "w": 12,
         "h": 9
       },
@@ -2154,7 +2490,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 63,
+        "y": 75,
         "w": 12,
         "h": 9
       },
